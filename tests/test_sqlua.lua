@@ -128,6 +128,28 @@ local function test_stmt_cache_leak()
   print("✅ stmt cache leak test passed.")
 end
 
+local function test_cached_stmt_clears_bindings()
+  local db = sqlua.connect(":memory:")
+  local sql = "SELECT :value AS value, :other AS other"
+
+  local rows = db:execute(sql, {value = "first", other = "old"})
+  assert(rows[1].value == "first")
+  assert(rows[1].other == "old")
+
+  local next_row = db:rows(sql, {value = "second"})
+  local row = next_row()
+  assert(row.value == "second")
+  assert(row.other == nil, "Expected the omitted parameter to be NULL")
+  assert(next_row() == nil)
+
+  rows = db:execute(sql)
+  assert(rows[1].value == nil, "Expected the previous binding to be cleared")
+  assert(rows[1].other == nil)
+
+  db:close()
+  print("✅ cached statement bindings cleared.")
+end
+
 local function test_finalized_stmt_eviction()
   local db = sqlua.connect(":memory:")
 
@@ -152,4 +174,5 @@ test_insert_placeholder()
 test_rows()
 test_changes()
 test_stmt_cache_leak()
+test_cached_stmt_clears_bindings()
 test_finalized_stmt_eviction()

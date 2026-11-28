@@ -20,6 +20,7 @@ ffi.cdef[[
   int sqlite3_bind_text(sqlite3_stmt*, int, const char*, int, sqlite3_destructor_type);
   int sqlite3_bind_parameter_count(sqlite3_stmt*);
   int sqlite3_bind_parameter_index(sqlite3_stmt*, const char *zName);
+  int sqlite3_clear_bindings(sqlite3_stmt*);
 
   sqlite3_int64 sqlite3_column_int64(sqlite3_stmt*, int iCol);
   double sqlite3_column_double(sqlite3_stmt*, int iCol);
@@ -141,6 +142,10 @@ function M._db_methods:_get_cached_stmt(sql)
       cached = nil
     else
       sqlite3.sqlite3_reset(cached._stmt)
+      local rc = sqlite3.sqlite3_clear_bindings(cached._stmt)
+      if rc ~= M.result_codes.OK then
+        error("clear bindings failed: " .. ffi.string(sqlite3.sqlite3_errmsg(self._db)))
+      end
       return cached
     end
   end
